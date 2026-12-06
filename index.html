@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b5fff"><title>Finance Jobs Dashboard</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#5c6670;--ac:#0b5fff;--ok:#12803c;--bd:#e1e5ea}
+@media(prefers-color-scheme:dark){:root{--bg:#14171b;--card:#1d2127;--tx:#e8ebef;--mu:#9aa4af;--ac:#6ea0ff;--ok:#4cc27a;--bd:#2e353d}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+main{max-width:760px;margin:0 auto;padding:12px}h1{font-size:20px;margin:6px 0 2px}.mu{color:var(--mu);font-size:13px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:10px 0;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2}
+button,select,input{font:inherit;color:var(--tx)}button{padding:7px 13px;border:1px solid var(--bd);border-radius:18px;background:var(--card);cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+.row{display:flex;gap:8px;margin-bottom:10px}input,select{padding:8px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card)}input{flex:1;min-width:0}
+.j{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}.j.ap{border-left:4px solid var(--ok)}
+.t{font-weight:600;font-size:16px}.b{font-size:11px;font-weight:700;padding:2px 7px;border-radius:10px;margin-left:6px;vertical-align:middle}
+.b.n{background:var(--ac);color:#fff}.b.a{background:var(--ok);color:#fff}
+.act{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.act a{background:var(--ac);color:#fff;padding:8px 18px;border-radius:9px;text-decoration:none;font-weight:600}
+details{margin-top:6px;font-size:13px;color:var(--mu)}
+#pend{display:none;position:fixed;left:10px;right:10px;bottom:10px;background:var(--card);border:2px solid var(--ac);border-radius:12px;padding:12px;z-index:5}
+#pend.on{display:block}#pend button{margin:8px 8px 0 0}
+</style></head><body><main>
+<h1>Finance Jobs Dashboard</h1><div class="mu" id="meta">Loading…</div>
+<div class="tabs" id="tabs"></div>
+<div class="row"><input id="q" placeholder="Search title or company"><select id="o"><option value="s">Best match</option><option value="n">Newest</option></select></div>
+<div id="list"></div><p class="mu">Applied/Saved status is stored in this browser on this device only. "Apply" opens the company's own portal.</p>
+</main><div id="pend"></div><script>
+const K="fja-v1",PK="fja-p";let S={},D=[],tab="new",pend=null;
+try{S=JSON.parse(localStorage.getItem(K)||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+function h(t,p={},...k){const e=document.createElement(t);Object.assign(e,p);k.forEach(x=>e.append(x));return e}
+function ago(iso){if(!iso)return"date n/a";const m=(Date.now()-new Date(iso))/6e4;
+if(m<60)return Math.max(1,Math.round(m))+"m ago";if(m<1440)return Math.round(m/60)+"h ago";const d=Math.round(m/1440);return d==1?"yesterday":d+" days ago"}
+const isNew=j=>!S[j.id]&&Date.now()-new Date(j.first_seen)<48*36e5;
+const st=j=>(S[j.id]||{}).s;
+function set(j,s){if(s)S[j.id]={s,t:new Date().toISOString()};else delete S[j.id];save();draw()}
+function view(){const q=document.getElementById("q").value.toLowerCase(),o=document.getElementById("o").value;
+let a=D.filter(j=>(j.title+" "+j.company).toLowerCase().includes(q)&&st(j)!="hidden");
+a=a.filter(j=>tab=="new"?isNew(j):tab=="all"?st(j)!="applied":st(j)==tab);
+return a.sort((x,y)=>o=="n"?(y.posted||"").localeCompare(x.posted||""):(y.score-x.score)||(y.posted||"").localeCompare(x.posted||""))}
+function draw(){const c={new:D.filter(isNew).length,all:D.filter(j=>st(j)!="applied"&&st(j)!="hidden").length,
+saved:D.filter(j=>st(j)=="saved").length,applied:D.filter(j=>st(j)=="applied").length},T=document.getElementById("tabs");T.replaceChildren();
+[["new","New"],["all","All open"],["saved","Saved"],["applied","Applied"]].forEach(([k,l])=>{
+const b=h("button",{className:k==tab?"on":"",onclick:()=>{tab=k;draw()}},`${l} (${c[k]})`);T.append(b)});
+const L=document.getElementById("list");L.replaceChildren();const a=view();
+if(!a.length)L.append(h("p",{className:"mu"},D.length?"Nothing here yet.":"No jobs loaded yet. Run the agent once, then refresh."));
+a.forEach(j=>{const s=st(j),card=h("div",{className:"j"+(s=="applied"?" ap":"")}),
+t=h("div",{className:"t"},j.title);if(s=="applied")t.append(h("span",{className:"b a"},"APPLIED"));else if(isNew(j))t.append(h("span",{className:"b n"},"NEW"));
+const meta=[j.company,j.loc||"India","Posted "+ago(j.posted),j.salary?"₹"+j.salary:"",j.source].filter(Boolean).join(" · ");
+card.append(t,h("div",{className:"mu"},meta));
+if(s=="applied")card.append(h("div",{className:"mu"},"Applied on "+new Date(S[j.id].t).toLocaleDateString()));
+if(j.snippet)card.append(h("details",{},h("summary",{},"Details"),j.snippet+"…"));
+const act=h("div",{className:"act"});
+if(/^https:/.test(j.link))act.append(h("a",{href:j.link,target:"_blank",rel:"noopener",onclick:()=>{pend=j;try{localStorage.setItem(PK,j.id)}catch(e){}}},"Apply ↗"));
+act.append(h("button",{onclick:()=>set(j,s=="applied"?null:"applied")},s=="applied"?"Undo applied":"✓ Mark applied"));
+if(s!="applied")act.append(h("button",{onclick:()=>set(j,s=="saved"?null:"saved")},s=="saved"?"★ Saved":"☆ Save"),h("button",{onclick:()=>set(j,"hidden")},"Hide"));
+card.append(act);L.append(card)})}
+function ask(){const id=pend?pend.id:localStorage.getItem(PK),j=D.find(x=>x.id==id),P=document.getElementById("pend");
+if(!j||st(j)=="applied"){P.className="";return}P.replaceChildren(h("div",{},"Did you apply to "+j.title+" at "+j.company+"?"),
+h("button",{onclick:()=>{set(j,"applied");done()}},"Yes, applied"),h("button",{onclick:done},"Not yet"));P.className="on"}
+function done(){pend=null;try{localStorage.removeItem(PK)}catch(e){}document.getElementById("pend").className=""}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&(pend||localStorage.getItem(PK)))ask()});
+document.getElementById("q").oninput=draw;document.getElementById("o").onchange=draw;
+function load(){fetch("jobs.json?"+Date.now()).then(r=>r.json()).then(d=>{D=d.jobs;
+document.getElementById("meta").textContent="Updated "+ago(d.updated)+" · "+D.length+" openings";draw()})
+.catch(()=>{document.getElementById("meta").textContent="Feed not connected: host this page with jobs.json (Pages)."})}
+load();setInterval(load,6e5);
+</script></body></html>
